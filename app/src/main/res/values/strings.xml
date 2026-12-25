@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">TrustMeter</string>
+    <string name="tagline">India\'s AI Product Trust &amp; Review Community</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="nav_reels">Reels</string>
+    <string name="nav_products">Products</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_solutions">Solutions</string>
+    <string name="nav_mechanics">Mechanics</string>
+    <string name="nav_profile">Profile</string>
+    <string name="cd_brand_logo">TrustMeter Logo</string>
+    <string name="cd_search">Search products, reels, solutions, and mechanics</string>
+    <string name="cd_voice_search">Voice search</string>
+    <string name="cd_camera">Open camera</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="cd_profile">Open profile</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_call_mechanic">Call mechanic</string>
+    <string name="cd_directions">Open directions</string>
+    <string name="cd_like">Like</string>
+    <string name="cd_comment">Comments</string>
+    <string name="cd_share">Share</string>
+    <string name="cd_save">Save</string>
+    <string name="cd_flip_camera">Flip camera</string>
+    <string name="cd_flash_toggle">Toggle flash</string>
+    <string name="cd_capture_photo">Capture photo</string>
+    <string name="cd_record_video">Record video</string>
+</resources>

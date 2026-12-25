@@ -1,0 +1,411 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- HARDENED GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isStringListBounded(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || (val[0] is string && val[0].size() <= 300));
+    }
+
+    function isValidCountDelta(newVal, oldVal, maxDelta) {
+      return newVal is int && oldVal is int && newVal >= 0 && (newVal - oldVal) >= -maxDelta && (newVal - oldVal) <= maxDelta;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isStringBounded(data.displayName, 1, 60) &&
+        isStringBounded(data.handle, 2, 32) &&
+        isStringBounded(data.city, 0, 60) &&
+        isStringBounded(data.bio, 0, 240) &&
+        isStringBounded(data.avatarColorHex, 4, 16) &&
+        isOptionalString(data, 'avatarBase64', 45000) &&
+        data.visibility == 'public' &&
+        data.productsCount is int && data.productsCount >= 0 &&
+        data.reviewsCount is int && data.reviewsCount >= 0 &&
+        data.solutionsCount is int && data.solutionsCount >= 0 &&
+        data.helpfulCount is int && data.helpfulCount >= 0 &&
+        data.followersCount is int && data.followersCount >= 0 &&
+        data.followingCount is int && data.followingCount >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserPrivateSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isOptionalString(data, 'email', 160) &&
+        isOptionalString(data, 'verifiedPhone', 24) &&
+        data.themeMode in ['SYSTEM', 'LIGHT', 'DARK'] &&
+        data.languagePref in ['HINGLISH', 'ENGLISH', 'HINDI', 'BENGALI', 'MARATHI', 'TELUGU', 'TAMIL', 'GUJARATI', 'KANNADA', 'MALAYALAM', 'PUNJABI', 'ODIA', 'URDU'] &&
+        data.notificationsEnabled is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProductStatus(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        isStringBounded(data.authorName, 1, 60) &&
+        isStringBounded(data.authorHandle, 2, 32) &&
+        isStringBounded(data.authorColorHex, 4, 16) &&
+        isStringBounded(data.productName, 1, 100) &&
+        isStringBounded(data.caption, 0, 400) &&
+        data.mediaType in ['TEXT', 'PHOTO', 'VIDEO'] &&
+        isOptionalString(data, 'localVideoUri', 500) &&
+        isOptionalString(data, 'thumbnailBase64', 45000) &&
+        isStringBounded(data.gradientHexStart, 4, 16) &&
+        isStringBounded(data.gradientHexEnd, 4, 16) &&
+        data.visibility == 'public' &&
+        data.viewsCount is int && data.viewsCount >= 0 &&
+        data.expiresAtEpochMs is int && data.expiresAtEpochMs > 0 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidProduct(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        isStringBounded(data.authorName, 1, 60) &&
+        isStringBounded(data.name, 2, 100) &&
+        isStringBounded(data.brand, 1, 60) &&
+        isStringBounded(data.category, 2, 50) &&
+        data.priceInr is int && data.priceInr >= 0 && data.priceInr <= 100000000 &&
+        isStringBounded(data.description, 0, 1200) &&
+        isStringListBounded(data.keyBenefits, 10) &&
+        isStringListBounded(data.commonProblems, 10) &&
+        isStringListBounded(data.solutions, 10) &&
+        isOptionalString(data, 'aiVerdict', 1500) &&
+        (!('aiTrustScore' in data) || data.aiTrustScore == null || (data.aiTrustScore is int && data.aiTrustScore >= 0 && data.aiTrustScore <= 100)) &&
+        isOptionalString(data, 'thumbnailBase64', 45000) &&
+        data.visibility == 'public' &&
+        data.ratingSum is int && data.ratingSum >= 0 &&
+        data.reviewsCount is int && data.reviewsCount >= 0 &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPost(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        isStringBounded(data.authorName, 1, 60) &&
+        isStringBounded(data.authorHandle, 2, 32) &&
+        isStringBounded(data.authorCity, 0, 60) &&
+        isStringBounded(data.authorColorHex, 4, 16) &&
+        isOptionalString(data, 'productId', 128) &&
+        isStringBounded(data.productName, 1, 100) &&
+        isStringBounded(data.productCategory, 1, 50) &&
+        data.postType in ['REEL', 'REVIEW', 'SOLUTION', 'PROBLEM'] &&
+        isStringBounded(data.title, 2, 120) &&
+        isStringBounded(data.body, 0, 2000) &&
+        isOptionalString(data, 'benefitsText', 800) &&
+        isOptionalString(data, 'problemText', 800) &&
+        isOptionalString(data, 'solutionText', 800) &&
+        data.rating is int && data.rating >= 0 && data.rating <= 5 &&
+        isOptionalString(data, 'localVideoUri', 500) &&
+        isOptionalString(data, 'thumbnailBase64', 45000) &&
+        (!('durationSec' in data) || data.durationSec == null || (data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 600)) &&
+        isOptionalString(data, 'accentHex', 16) &&
+        data.visibility == 'public' &&
+        data.likesCount is int && data.likesCount >= 0 &&
+        data.commentsCount is int && data.commentsCount >= 0 &&
+        data.helpfulCount is int && data.helpfulCount >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidComment(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        isStringBounded(data.authorName, 1, 60) &&
+        isStringBounded(data.authorHandle, 2, 32) &&
+        isStringBounded(data.text, 1, 600) &&
+        data.visibility == 'public' &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidMechanic(data) {
+      return data.userId is string && isValidId(data.userId) &&
+        isStringBounded(data.shopName, 2, 100) &&
+        isStringBounded(data.ownerName, 1, 60) &&
+        isStringBounded(data.specialty, 2, 60) &&
+        isStringBounded(data.phone, 5, 20) &&
+        isStringBounded(data.address, 2, 200) &&
+        isStringBounded(data.city, 1, 60) &&
+        isStringBounded(data.openHours, 1, 60) &&
+        isStringListBounded(data.services, 12) &&
+        data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+        data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+        data.visibility == 'public' &&
+        data.ratingSum is int && data.ratingSum >= 0 &&
+        data.ratingCount is int && data.ratingCount >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSavedItem(data) {
+      return isStringBounded(data.targetId, 1, 128) &&
+        data.targetType in ['PRODUCT', 'POST', 'MECHANIC'] &&
+        isStringBounded(data.title, 1, 120) &&
+        isStringBounded(data.subtitle, 0, 160) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidFollowRecord(data) {
+      return isStringBounded(data.targetUid, 1, 128) &&
+        isStringBounded(data.targetName, 1, 60) &&
+        isStringBounded(data.targetHandle, 1, 32) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAiHistoryEntry(data) {
+      return isStringBounded(data.prompt, 1, 1500) &&
+        isStringBounded(data.response, 1, 6000) &&
+        data.mode in ['ADVISOR', 'PRODUCT_ANALYSIS', 'MECHANIC_DIAGNOSIS'] &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- PUBLIC CREATOR PROFILES (NO PII) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'handle', 'city', 'bio', 'avatarColorHex', 'visibility', 'productsCount', 'reviewsCount', 'solutionsCount', 'helpfulCount', 'followersCount', 'followingCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'handle', 'city', 'bio', 'avatarColorHex', 'avatarBase64', 'visibility', 'productsCount', 'reviewsCount', 'solutionsCount', 'helpfulCount', 'followersCount', 'followingCount', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        (
+          isOwner(userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'city', 'bio', 'avatarColorHex', 'avatarBase64', 'productsCount', 'reviewsCount', 'solutionsCount', 'helpfulCount', 'followersCount', 'followingCount', 'updatedAt'])
+        ) || (
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['followersCount', 'helpfulCount', 'updatedAt']) &&
+          isValidCountDelta(incoming().followersCount, existing().followersCount, 1) &&
+          isValidCountDelta(incoming().helpfulCount, existing().helpfulCount, 1)
+        )
+      );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Owner-only private email & settings
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(docId) &&
+          incoming().keys().hasAll(['userId', 'themeMode', 'languagePref', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'email', 'verifiedPhone', 'themeMode', 'languagePref', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+          isValidUserPrivateSettings(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(docId) &&
+          isValidUserPrivateSettings(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'verifiedPhone', 'themeMode', 'languagePref', 'notificationsEnabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      // Owner-only saved bookmarks
+      match /saved/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) &&
+          incoming().keys().hasAll(['targetId', 'targetType', 'title', 'subtitle', 'createdAt']) &&
+          incoming().keys().hasOnly(['targetId', 'targetType', 'title', 'subtitle', 'createdAt']) &&
+          isValidSavedItem(incoming());
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // Owner-only following records
+      match /following/{targetUid} {
+        allow get: if isOwner(userId) && isValidId(targetUid);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(targetUid) &&
+          incoming().keys().hasAll(['targetUid', 'targetName', 'targetHandle', 'createdAt']) &&
+          incoming().keys().hasOnly(['targetUid', 'targetName', 'targetHandle', 'createdAt']) &&
+          isValidFollowRecord(incoming());
+        allow delete: if isOwner(userId) && isValidId(targetUid);
+      }
+
+      // Owner-only AI history
+      match /ai_history/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+          incoming().keys().hasAll(['prompt', 'response', 'mode', 'createdAt']) &&
+          incoming().keys().hasOnly(['prompt', 'response', 'mode', 'createdAt']) &&
+          isValidAiHistoryEntry(incoming());
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+    }
+
+    // --- PRODUCTS CATALOG ---
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() && isValidId(productId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'authorName', 'name', 'brand', 'category', 'priceInr', 'description', 'keyBenefits', 'commonProblems', 'solutions', 'visibility', 'ratingSum', 'reviewsCount', 'likesCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'authorName', 'name', 'brand', 'category', 'priceInr', 'description', 'keyBenefits', 'commonProblems', 'solutions', 'aiVerdict', 'aiTrustScore', 'thumbnailBase64', 'visibility', 'ratingSum', 'reviewsCount', 'likesCount', 'createdAt', 'updatedAt']) &&
+        isValidProduct(incoming());
+
+      allow update: if isSignedIn() && isValidId(productId) && isValidProduct(incoming()) && (
+        (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'brand', 'category', 'priceInr', 'description', 'keyBenefits', 'commonProblems', 'solutions', 'aiVerdict', 'aiTrustScore', 'thumbnailBase64', 'ratingSum', 'reviewsCount', 'likesCount', 'updatedAt'])
+        ) || (
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['aiVerdict', 'aiTrustScore', 'ratingSum', 'reviewsCount', 'likesCount', 'updatedAt']) &&
+          isValidCountDelta(incoming().reviewsCount, existing().reviewsCount, 1) &&
+          isValidCountDelta(incoming().ratingSum, existing().ratingSum, 5) &&
+          isValidCountDelta(incoming().likesCount, existing().likesCount, 1)
+        )
+      );
+
+      allow delete: if isSignedIn() && isValidId(productId) && existing().userId == request.auth.uid;
+    }
+
+    // --- REELS, REVIEWS, SOLUTIONS & PROBLEMS ---
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() && isValidId(postId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'authorName', 'authorHandle', 'authorCity', 'authorColorHex', 'productName', 'productCategory', 'postType', 'title', 'body', 'rating', 'visibility', 'likesCount', 'commentsCount', 'helpfulCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'authorName', 'authorHandle', 'authorCity', 'authorColorHex', 'productId', 'productName', 'productCategory', 'postType', 'title', 'body', 'benefitsText', 'problemText', 'solutionText', 'rating', 'localVideoUri', 'thumbnailBase64', 'durationSec', 'accentHex', 'visibility', 'likesCount', 'commentsCount', 'helpfulCount', 'createdAt', 'updatedAt']) &&
+        isValidPost(incoming());
+
+      allow update: if isSignedIn() && isValidId(postId) && isValidPost(incoming()) && (
+        (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'benefitsText', 'problemText', 'solutionText', 'rating', 'thumbnailBase64', 'likesCount', 'commentsCount', 'helpfulCount', 'updatedAt'])
+        ) || (
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'commentsCount', 'helpfulCount', 'updatedAt']) &&
+          isValidCountDelta(incoming().likesCount, existing().likesCount, 1) &&
+          isValidCountDelta(incoming().commentsCount, existing().commentsCount, 1) &&
+          isValidCountDelta(incoming().helpfulCount, existing().helpfulCount, 1)
+        )
+      );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId);
+        allow list: if isSignedIn() && existing().visibility == 'public';
+        allow create: if isSignedIn() && isValidId(postId) && isValidId(commentId) &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'authorName', 'authorHandle', 'text', 'visibility', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'authorName', 'authorHandle', 'text', 'visibility', 'createdAt']) &&
+          isValidComment(incoming()) &&
+          exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && existing().userId == request.auth.uid;
+      }
+
+      match /likes/{likeUid} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(likeUid) && request.auth.uid == likeUid;
+        allow list: if isSignedIn() && existing().userId == request.auth.uid;
+        allow create: if isSignedIn() && isValidId(postId) && isValidId(likeUid) && request.auth.uid == likeUid &&
+          incoming().userId == request.auth.uid &&
+          incoming().keys().hasAll(['userId', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'createdAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          exists(/databases/$(database)/documents/posts/$(postId));
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(likeUid) && request.auth.uid == likeUid;
+      }
+    }
+
+    // --- NEARBY MECHANICS & SERVICE CENTERS ---
+    match /mechanics/{mechanicId} {
+      allow get: if isSignedIn() && isValidId(mechanicId);
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() && isValidId(mechanicId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'shopName', 'ownerName', 'specialty', 'phone', 'address', 'city', 'openHours', 'services', 'latitude', 'longitude', 'visibility', 'ratingSum', 'ratingCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'shopName', 'ownerName', 'specialty', 'phone', 'address', 'city', 'openHours', 'services', 'latitude', 'longitude', 'visibility', 'ratingSum', 'ratingCount', 'createdAt', 'updatedAt']) &&
+        isValidMechanic(incoming());
+
+      allow update: if isSignedIn() && isValidId(mechanicId) && isValidMechanic(incoming()) && (
+        (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['shopName', 'ownerName', 'specialty', 'phone', 'address', 'city', 'openHours', 'services', 'latitude', 'longitude', 'ratingSum', 'ratingCount', 'updatedAt'])
+        ) || (
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['ratingSum', 'ratingCount', 'updatedAt']) &&
+          isValidCountDelta(incoming().ratingSum, existing().ratingSum, 5) &&
+          isValidCountDelta(incoming().ratingCount, existing().ratingCount, 1)
+        )
+      );
+
+      allow delete: if isSignedIn() && isValidId(mechanicId) && existing().userId == request.auth.uid;
+    }
+
+    // --- 24H PRODUCT STATUSES / STORIES ---
+    match /statuses/{statusId} {
+      allow get: if isSignedIn() && isValidId(statusId);
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() && isValidId(statusId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'authorName', 'authorHandle', 'authorColorHex', 'productName', 'caption', 'mediaType', 'gradientHexStart', 'gradientHexEnd', 'visibility', 'viewsCount', 'expiresAtEpochMs', 'createdAt']) &&
+        incoming().keys().hasOnly(['userId', 'authorName', 'authorHandle', 'authorColorHex', 'productName', 'caption', 'mediaType', 'localVideoUri', 'thumbnailBase64', 'gradientHexStart', 'gradientHexEnd', 'visibility', 'viewsCount', 'expiresAtEpochMs', 'createdAt']) &&
+        isValidProductStatus(incoming());
+
+      allow update: if isSignedIn() && isValidId(statusId) &&
+        isValidProductStatus(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount']) &&
+        isValidCountDelta(incoming().viewsCount, existing().viewsCount, 1);
+
+      allow delete: if isSignedIn() && isValidId(statusId) && existing().userId == request.auth.uid;
+    }
+  }
+}

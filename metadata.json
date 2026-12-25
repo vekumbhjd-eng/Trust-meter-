@@ -1,0 +1,8 @@
+{
+  "name": "Remix TrustMeter",
+  "description": "AI-powered Indian product review community with vertical video reels, benefits/problems/solutions analysis, direct camera recording, voice search, and nearby mechanics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

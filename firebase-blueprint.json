@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public TrustMeter creator profile without PII (email/settings live in private subcollection).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the profile owner" },
+        "displayName": { "type": "string", "description": "Public display name" },
+        "handle": { "type": "string", "description": "Public @handle" },
+        "city": { "type": "string", "description": "City or district in India" },
+        "bio": { "type": "string", "description": "Short creator bio" },
+        "avatarColorHex": { "type": "string", "description": "Hex color for avatar fallback" },
+        "avatarBase64": { "type": "string", "description": "Optional small JPEG avatar thumbnail base64" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "productsCount": { "type": "integer" },
+        "reviewsCount": { "type": "integer" },
+        "solutionsCount": { "type": "integer" },
+        "helpfulCount": { "type": "integer" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "handle", "city", "bio", "avatarColorHex", "visibility", "productsCount", "reviewsCount", "solutionsCount", "helpfulCount", "followersCount", "followingCount", "createdAt", "updatedAt"]
+    },
+    "UserPrivateSettings": {
+      "title": "UserPrivateSettings",
+      "description": "Owner-only private email, verified phone, and app preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "verifiedPhone": { "type": "string" },
+        "themeMode": { "type": "string", "enum": ["SYSTEM", "LIGHT", "DARK"] },
+        "languagePref": { "type": "string", "enum": ["HINGLISH", "ENGLISH", "HINDI", "BENGALI", "MARATHI", "TELUGU", "TAMIL", "GUJARATI", "KANNADA", "MALAYALAM", "PUNJABI", "ODIA", "URDU"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themeMode", "languagePref", "notificationsEnabled", "createdAt", "updatedAt"]
+    },
+    "ProductStatus": {
+      "title": "ProductStatus",
+      "description": "24-hour product status story (video, photo, or text).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "authorColorHex": { "type": "string" },
+        "productName": { "type": "string" },
+        "caption": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["TEXT", "PHOTO", "VIDEO"] },
+        "localVideoUri": { "type": "string" },
+        "thumbnailBase64": { "type": "string" },
+        "gradientHexStart": { "type": "string" },
+        "gradientHexEnd": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "viewsCount": { "type": "integer" },
+        "expiresAtEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "authorHandle", "authorColorHex", "productName", "caption", "mediaType", "gradientHexStart", "gradientHexEnd", "visibility", "viewsCount", "expiresAtEpochMs", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Any Indian product added by the community.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "name": { "type": "string" },
+        "brand": { "type": "string" },
+        "category": { "type": "string" },
+        "priceInr": { "type": "integer" },
+        "description": { "type": "string" },
+        "keyBenefits": { "type": "array" },
+        "commonProblems": { "type": "array" },
+        "solutions": { "type": "array" },
+        "aiVerdict": { "type": "string" },
+        "aiTrustScore": { "type": "integer" },
+        "thumbnailBase64": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "ratingSum": { "type": "integer" },
+        "reviewsCount": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "name", "brand", "category", "priceInr", "description", "keyBenefits", "commonProblems", "solutions", "visibility", "ratingSum", "reviewsCount", "likesCount", "createdAt", "updatedAt"]
+    },
+    "ReviewPost": {
+      "title": "ReviewPost",
+      "description": "Video reel, text review, problem report, or solution post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "authorCity": { "type": "string" },
+        "authorColorHex": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "productCategory": { "type": "string" },
+        "postType": { "type": "string", "enum": ["REEL", "REVIEW", "SOLUTION", "PROBLEM"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "benefitsText": { "type": "string" },
+        "problemText": { "type": "string" },
+        "solutionText": { "type": "string" },
+        "rating": { "type": "integer" },
+        "localVideoUri": { "type": "string" },
+        "thumbnailBase64": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "accentHex": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "helpfulCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "authorHandle", "authorCity", "authorColorHex", "productName", "productCategory", "postType", "title", "body", "rating", "visibility", "likesCount", "commentsCount", "helpfulCount", "createdAt", "updatedAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Comment or solution reply on a ReviewPost.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": "string" },
+        "text": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "authorName", "authorHandle", "text", "visibility", "createdAt"]
+    },
+    "LikeRecord": {
+      "title": "LikeRecord",
+      "description": "Per-user like marker on a post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "Mechanic": {
+      "title": "Mechanic",
+      "description": "Nearby mechanic or service center listing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "shopName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "specialty": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "city": { "type": "string" },
+        "openHours": { "type": "string" },
+        "services": { "type": "array" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "ratingSum": { "type": "integer" },
+        "ratingCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "shopName", "ownerName", "specialty", "phone", "address", "city", "openHours", "services", "latitude", "longitude", "visibility", "ratingSum", "ratingCount", "createdAt", "updatedAt"]
+    },
+    "SavedItem": {
+      "title": "SavedItem",
+      "description": "Bookmarked product, post, or mechanic.",
+      "type": "object",
+      "properties": {
+        "targetId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["PRODUCT", "POST", "MECHANIC"] },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetId", "targetType", "title", "subtitle", "createdAt"]
+    },
+    "FollowRecord": {
+      "title": "FollowRecord",
+      "description": "Creator follow relationship owned by the follower.",
+      "type": "object",
+      "properties": {
+        "targetUid": { "type": "string" },
+        "targetName": { "type": "string" },
+        "targetHandle": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["targetUid", "targetName", "targetHandle", "createdAt"]
+    },
+    "AiHistoryEntry": {
+      "title": "AiHistoryEntry",
+      "description": "Private AI product Q&A or diagnostic turn.",
+      "type": "object",
+      "properties": {
+        "prompt": { "type": "string" },
+        "response": { "type": "string" },
+        "mode": { "type": "string", "enum": ["ADVISOR", "PRODUCT_ANALYSIS", "MECHANIC_DIAGNOSIS"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["prompt", "response", "mode", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public creator profiles (zero PII)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateSettings" },
+      "description": "Owner-only email and settings."
+    },
+    "/users/{userId}/saved/{itemId}": {
+      "schema": { "$ref": "#/entities/SavedItem" },
+      "description": "Owner-only saved items."
+    },
+    "/users/{userId}/following/{targetUid}": {
+      "schema": { "$ref": "#/entities/FollowRecord" },
+      "description": "Owner-only following list."
+    },
+    "/users/{userId}/ai_history/{entryId}": {
+      "schema": { "$ref": "#/entities/AiHistoryEntry" },
+      "description": "Owner-only AI advisor history."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Community catalog of Indian products."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/ReviewPost" },
+      "description": "Video reels, reviews, problems, and solutions."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Public comments on review posts."
+    },
+    "/posts/{postId}/likes/{likeUid}": {
+      "schema": { "$ref": "#/entities/LikeRecord" },
+      "description": "Per-user like records on posts."
+    },
+    "/mechanics/{mechanicId}": {
+      "schema": { "$ref": "#/entities/Mechanic" },
+      "description": "Community-verified nearby mechanics and service centers."
+    },
+    "/statuses/{statusId}": {
+      "schema": { "$ref": "#/entities/ProductStatus" },
+      "description": "Public 24-hour product status stories (text, photo, video)."
+    }
+  }
+}
